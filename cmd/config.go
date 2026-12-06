@@ -24,6 +24,7 @@ type RuntimeConfig struct {
 	jump       bool
 	jumphost   string
 	port       int
+	sshOptions []string
 	sshpass    bool
 	tunnel     bool
 	tunnelPort int
@@ -137,6 +138,7 @@ func printConfig() {
 		fmt.Fprintf(writer, "Jumphost\t%v\n", config.jumphost)
 		fmt.Fprintf(writer, "Port\t%v\n", config.port)
 		fmt.Fprintf(writer, "Remote Cmd\t%v\n", config.remoteCmd)
+		fmt.Fprintf(writer, "SSH Options\t%q\n", config.sshOptions)
 		fmt.Fprintf(writer, "Sshpass\t%v\n", config.sshpass)
 		fmt.Fprintf(writer, "Tunnel\t%v\n", config.tunnel)
 		fmt.Fprintf(writer, "Tunnel Port\t%v\n", config.tunnelPort)

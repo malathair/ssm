@@ -127,6 +127,13 @@ func buildSshArgs(user, fqdn string) ([]string, error) {
 		sshArgs = append(sshArgs, fqdn)
 	}
 
+	// User supplied SSH options go first. For most options ssh uses the first value it
+	// obtains, so placing these ahead of SSM's generated flags (-p, -J, -D, etc.) lets the
+	// user override them
+	for _, opt := range config.sshOptions {
+		sshArgs = append(sshArgs, "-o", opt)
+	}
+
 	sshArgs = append(sshArgs, "-p", strconv.Itoa(config.port))
 
 	// Debug verbosity caps at 3 since that's all OpenSSH supports
@@ -147,8 +154,6 @@ func buildSshArgs(user, fqdn string) ([]string, error) {
 	} else if config.sshpass && user == "" {
 		sshArgs = append([]string{"sshpass", "-e"}, sshArgs...)
 	}
-
-	// TODO: Implement SSH options
 
 	if config.remoteCmd != "" {
 		sshArgs = append(sshArgs, config.remoteCmd)
@@ -179,7 +184,15 @@ func ssm(host string) error {
 	}
 
 	if config.dryRun {
-		fmt.Printf("Generated SSH command: \n  %s\n", strings.Join(sshArgs, " "))
+		// Quote arguments containing whitespace so the printed command can be copy/pasted
+		displayArgs := make([]string, len(sshArgs))
+		for i, arg := range sshArgs {
+			if strings.ContainsAny(arg, " \t\n") {
+				arg = strconv.Quote(arg)
+			}
+			displayArgs[i] = arg
+		}
+		fmt.Printf("Generated SSH command: \n  %s\n", strings.Join(displayArgs, " "))
 	} else {
 		shellCmd = exec.Command(sshArgs[0], sshArgs[1:]...)
 

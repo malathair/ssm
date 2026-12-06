@@ -85,6 +85,14 @@ func init() {
 		viper.GetString("flags.jumphost"),
 		"Overrides the jump host specified in the configuration file",
 	)
+	rootCmd.Flags().StringArrayVarP(
+		&config.sshOptions,
+		"option",
+		"o",
+		nil,
+		"Pass an option to ssh in the format used by ssh_config (e.g. -o StrictHostKeyChecking=no). "+
+			"May be specified multiple times",
+	)
 	rootCmd.Flags().IntVarP(
 		&config.port,
 		"port",
