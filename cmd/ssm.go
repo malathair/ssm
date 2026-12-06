@@ -47,6 +47,27 @@ func buildFqdn(userAndHost string) (string, string) {
 		fmt.Printf("%s is not a valid IP Address\n", host)
 	}
 
+	// Check static host bindings from the config file before falling back to DNS. Try the
+	// host as given first, then attempt FQDN completion against the domain list.
+	if staticIp, ok := lookupStaticHost(host); ok {
+		if config.dryRun {
+			fmt.Printf("%s matched static host entry -> %s\n\n", host, staticIp)
+		}
+		return user, staticIp
+	}
+	for _, domain = range config.domains {
+		fqdn = host + "." + domain
+		if staticIp, ok := lookupStaticHost(fqdn); ok {
+			if config.dryRun {
+				fmt.Printf("%s matched static host entry -> %s\n\n", fqdn, staticIp)
+			}
+			return user, staticIp
+		}
+	}
+	if config.dryRun {
+		fmt.Printf("%s has no static host entry\n", host)
+	}
+
 	// If we are confident the host is not an FQDN skip this test. This is mainly needed on
 	// WSL because it handles DNS in very strange ways. It also improves performance in cases
 	// where mDNS is in use. This optimization only works reliably with public DNS servers.
@@ -86,6 +107,11 @@ func buildFqdn(userAndHost string) (string, string) {
 	}
 
 	return user, ""
+}
+
+func lookupStaticHost(name string) (string, bool) {
+	ip, ok := config.hosts[strings.ToLower(name)]
+	return ip, ok
 }
 
 func buildSshArgs(user, fqdn string) ([]string, error) {

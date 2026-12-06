@@ -51,6 +51,19 @@ directory or in the user's config home dir.
 
 An example configuration file can be found here: [examples/ssm.conf](examples/ssm.conf)
 
+#### Static Host Bindings
+For hosts that don't have a DNS record, hostname to IP bindings can be supplied in the `[hosts]`
+section of the configuration file, similar to a local hosts file:
+```toml
+[hosts]
+web01 = "10.0.0.5"
+"db01.example.com" = "10.0.0.6"
+```
+
+Static bindings are checked before DNS, and work together with FQDN autocompletion. For example,
+with `domains = ["example.com"]`, running `ssm db01` will match the `db01.example.com` entry above.
+When a binding matches, SSM connects directly to the bound IP address.
+
 <br/>
 
 ## Updating

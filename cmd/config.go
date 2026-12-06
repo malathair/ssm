@@ -3,8 +3,10 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"runtime"
+	"strings"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
@@ -18,6 +20,7 @@ type RuntimeConfig struct {
 	debugLvl   int
 	domains    []string
 	dryRun     bool
+	hosts      map[string]string
 	jump       bool
 	jumphost   string
 	port       int
@@ -46,6 +49,7 @@ func loadConfig() {
 	// Set some sensible default values in case loading a config fails
 	viper.SetDefault("debug-level", 0)
 	viper.SetDefault("domains", []string{})
+	viper.SetDefault("hosts", map[string]any{})
 	viper.SetDefault("sshpass", false)
 	viper.SetDefault("flags.dry-run", false)
 	viper.SetDefault("flags.jump", false)
@@ -68,6 +72,53 @@ func loadConfig() {
 	config.debugLvl = viper.GetInt("debug-level")
 	config.domains = viper.GetStringSlice("domains")
 	config.sshpass = viper.GetBool("sshpass")
+
+	config.hosts, err = loadStaticHosts(viper.Get("hosts"))
+	cobra.CheckErr(err)
+}
+
+func loadStaticHosts(raw any) (map[string]string, error) {
+	hosts := make(map[string]string)
+
+	var walk func(prefix string, value any) error
+	walk = func(prefix string, value any) error {
+		switch v := value.(type) {
+		case nil:
+			return nil
+		case map[string]any:
+			for key, sub := range v {
+				name := key
+				if prefix != "" {
+					name = prefix + "." + key
+				}
+				if err := walk(name, sub); err != nil {
+					return err
+				}
+			}
+			return nil
+		case string:
+			if prefix == "" {
+				return errors.New("invalid [hosts] config: expected a table of hostname = \"IP\" entries")
+			}
+			ip := net.ParseIP(v)
+			if ip == nil {
+				return fmt.Errorf("invalid IP address %q for host %q in [hosts] config", v, prefix)
+			}
+			hosts[strings.ToLower(prefix)] = ip.String()
+			return nil
+		default:
+			if prefix == "" {
+				return errors.New("invalid [hosts] config: expected a table of hostname = \"IP\" entries")
+			}
+			return fmt.Errorf("invalid value %v for host %q in [hosts] config: expected an IP address string", v, prefix)
+		}
+	}
+
+	if err := walk("", raw); err != nil {
+		return nil, err
+	}
+
+	return hosts, nil
 }
 
 func printConfig() {
@@ -81,6 +132,7 @@ func printConfig() {
 		fmt.Fprintf(writer, "Debug Level\t%v\n", config.debugLvl)
 		fmt.Fprintf(writer, "Domains\t%v\n", config.domains)
 		fmt.Fprintf(writer, "DryRun\t%v\n", config.dryRun)
+		fmt.Fprintf(writer, "Hosts\t%v\n", config.hosts)
 		fmt.Fprintf(writer, "Jump\t%v\n", config.jump)
 		fmt.Fprintf(writer, "Jumphost\t%v\n", config.jumphost)
 		fmt.Fprintf(writer, "Port\t%v\n", config.port)
