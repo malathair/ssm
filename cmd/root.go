@@ -32,6 +32,25 @@ func Execute() {
 	cobra.CheckErr(err)
 }
 
+// plainValue wraps a flag value but hides its IsBoolFlag method, so pflag
+// does not append "[=true|false]" to boolean flags in the help output.
+type plainValue struct{ pflag.Value }
+
+// helpFlags returns a copy of fs for rendering help only. Boolean flags are
+// wrapped in plainValue; the original flags, and therefore parsing, are untouched.
+func helpFlags(fs *pflag.FlagSet) *pflag.FlagSet {
+	out := pflag.NewFlagSet(fs.Name(), pflag.ContinueOnError)
+	out.SortFlags = fs.SortFlags
+	fs.VisitAll(func(f *pflag.Flag) {
+		c := *f
+		if c.Value.Type() == "bool" {
+			c.Value = plainValue{c.Value}
+		}
+		out.AddFlag(&c)
+	})
+	return out
+}
+
 func init() {
 	// Set custom help/usage and version templates
 	cobra.AddTemplateFunc(
@@ -42,7 +61,7 @@ func init() {
 				width = 80
 			}
 
-			return cmd.FlagUsagesWrapped(width - 1)
+			return helpFlags(cmd).FlagUsagesWrapped(width - 1)
 		},
 	)
 	rootCmd.SetUsageTemplate(
