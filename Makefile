@@ -22,17 +22,17 @@ windows: $(WINDOWS_AMD64)
 $(DARWIN_AMD64):
 	@echo "Building binary for $(subst __amd64,,$@)..."
 	@mkdir -p $(BUILD_DIR)
-	GOOS=$(subst _amd64,,$@) GOARCH=amd64 go build -o $(BUILD_DIR)/$@_$(EXECUTABLE)
+	GOOS=$(subst _amd64,,$@) GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $(BUILD_DIR)/$@_$(EXECUTABLE)
 
 $(LINUX_AMD64):
 	@echo "Building binary for $(subst __amd64,,$@)..."
 	@mkdir -p $(BUILD_DIR)
-	GOOS=$(subst _amd64,,$@) GOARCH=amd64 go build -o $(BUILD_DIR)/$@_$(EXECUTABLE)
+	GOOS=$(subst _amd64,,$@) GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $(BUILD_DIR)/$@_$(EXECUTABLE)
 
 $(WINDOWS_AMD64):
 	@echo "Building binary for $(subst __amd64,,$@)..."
 	@mkdir -p $(BUILD_DIR)
-	GOOS=$(subst _amd64,,$@) GOARCH=amd64 go build -o $(BUILD_DIR)/$@_$(EXECUTABLE).exe
+	GOOS=$(subst _amd64,,$@) GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $(BUILD_DIR)/$@_$(EXECUTABLE).exe
 
 clean:
 	@echo "Cleaning build artifacts..."
